@@ -3,16 +3,84 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Meu Controle Financeiro</title>
 <link rel="manifest" href="manifest.json">
+<title>Meu Controle Financeiro</title>
+<style>
+body{font-family:Arial;background:#eef2f5;margin:0;padding:15px}
+h1{text-align:center}
+.card{background:#fff;border-radius:20px;padding:15px;margin:12px 0;box-shadow:0 3px 10px #ccc}
+input,button{width:100%;padding:12px;margin:6px 0;border-radius:12px;border:1px solid #ddd}
+button{background:#222;color:#fff}
+.item{background:#f7f7f7;padding:12px;border-radius:14px;margin:8px 0}
+</style>
 </head>
 <body>
+
 <h1>💰 Meu Controle Financeiro</h1>
-<p>Aplicativo pronto para publicação PWA.</p>
+
+<div class="card">
+<h3>Resumo do mês</h3>
+<p>Ganhos: R$ <b id="ganhos">0</b></p>
+<p>Despesas: R$ <b id="despesas">0</b></p>
+<p>Combustível: R$ <b id="comb">0</b></p>
+<p>Lucro líquido: R$ <b id="lucro">0</b></p>
+</div>
+
+<div class="card">
+<h3>🚗 Uber / Carro</h3>
+<input id="g" type="number" placeholder="Ganhos do dia">
+<input id="km" type="number" placeholder="Km rodados">
+<input id="litros" type="number" placeholder="Litros abastecidos">
+<input id="gas" type="number" placeholder="Valor combustível">
+<button onclick="salvarDia()">Salvar dia</button>
+<p>Km/L: <span id="kml">0</span></p>
+<p>Custo por km: R$ <span id="custo">0</span></p>
+</div>
+
+<div class="card">
+<h3>📋 Contas</h3>
+<div id="lista"></div>
+</div>
+
 <script>
-if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("service-worker.js");
+const nomes=["Aluguel do Mês","Água","Energia","Internet fixa","Internet móvel","Carro","Manutenção carro","Alimentação","Reserva","Sogra","Uber","Promissória"];
+
+let app=JSON.parse(localStorage.getItem("meuControle"))||{
+ganhos:0,comb:0,km:0,litros:0,
+contas:nomes.map(n=>({nome:n,valor:0,pago:false}))
+};
+
+function salvar(){localStorage.setItem("meuControle",JSON.stringify(app));mostrar()}
+
+function salvarDia(){
+app.ganhos+=Number(g.value||0);
+app.comb+=Number(gas.value||0);
+app.km+=Number(km.value||0);
+app.litros+=Number(litros.value||0);
+salvar();
 }
+
+function mostrar(){
+let lista=document.getElementById("lista"),total=0;
+lista.innerHTML="";
+app.contas.forEach((c,i)=>{
+total+=Number(c.valor||0);
+lista.innerHTML+=`
+<div class="item">
+<b>${c.nome}</b>
+<input type="number" value="${c.valor}" onchange="app.contas[${i}].valor=this.value;salvar()">
+<label><input type="checkbox" ${c.pago?"checked":""} onchange="app.contas[${i}].pago=this.checked;salvar()"> Concluído</label>
+</div>`;
+});
+ganhos.innerText=app.ganhos.toFixed(2);
+despesas.innerText=total.toFixed(2);
+comb.innerText=app.comb.toFixed(2);
+lucro.innerText=(app.ganhos-total-app.comb).toFixed(2);
+kml.innerText=app.litros?(app.km/app.litros).toFixed(2):0;
+custo.innerText=app.km?(app.comb/app.km).toFixed(2):0;
+}
+mostrar();
 </script>
+
 </body>
 </html>
